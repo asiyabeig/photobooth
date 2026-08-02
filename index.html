@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✧ Photobooth ✧</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pink-bg:#ffe6f0;
+    --pink-bg-2:#ffd3e6;
+    --pink-mid:#ffb3d1;
+    --pink-deep:#ff86b8;
+    --pink-deeper:#f2569e;
+    --cream:#fff8f2;
+    --lavender:#cdbcff;
+    --gold:#ffd766;
+    --plum:#5a3350;
+    --plum-soft:#8a5f7c;
+    --leaf:#8fce9a;
+    --white:#ffffff;
+    --shadow: 6px 6px 0 rgba(90,51,80,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    font-family:'Quicksand', sans-serif;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(255,255,255,0.6) 0, transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(255,255,255,0.5) 0, transparent 40%),
+      linear-gradient(160deg, var(--pink-bg) 0%, var(--pink-bg-2) 55%, var(--pink-mid) 100%);
+    color:var(--plum);
+    overflow-x:hidden;
+    position:relative;
+  }
+  .pixel-font{
+    font-family:'Press Start 2P', monospace;
+  }
+
+  /* ---------- sparkle background ---------- */
+  #sparkle-layer{
+    position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden;
+  }
+  .twinkle{
+    position:absolute;
+    animation:twinkle 2.6s ease-in-out infinite;
+    opacity:0.85;
+  }
+  @keyframes twinkle{
+    0%,100%{ transform:scale(0.7); opacity:0.35; }
+    50%{ transform:scale(1.15); opacity:0.95; }
+  }
+
+  /* ---------- layout shell ---------- */
+  .app{
+    position:relative;
+    z-index:1;
+    max-width:640px;
+    margin:0 auto;
+    padding:28px 18px 60px;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .screen{ display:none; width:100%; flex-direction:column; align-items:center; animation:fadeUp .5s ease; }
+  .screen.active{ display:flex; }
+  @keyframes fadeUp{ from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);} }
+
+  header.title-block{
+    text-align:center;
+    margin-bottom:22px;
+    position:relative;
+  }
+  header.title-block h1{
+    font-size:15px;
+    line-height:1.9;
+    color:var(--pink-deeper);
+    text-shadow: 3px 3px 0 var(--white);
+    margin:0 0 8px;
+    letter-spacing:1px;
+  }
+  header.title-block p{
+    margin:0;
+    font-weight:600;
+    color:var(--plum-soft);
+    font-size:14.5px;
+  }
+
+  /* ---------- pixel button ---------- */
+  .pixel-btn{
+    font-family:'Press Start 2P', monospace;
+    font-size:11px;
+    letter-spacing:0.5px;
+    background:var(--pink-deep);
+    color:var(--white);
+    border:0;
+    padding:14px 20px;
+    cursor:pointer;
+    box-shadow: var(--shadow);
+    border-radius:2px;
+    image-rendering:pixelated;
+    position:relative;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .pixel-btn:hover{ transform:translate(-2px,-2px); box-shadow:8px 8px 0 rgba(90,51,80,0.2); }
+  .pixel-btn:active{ transform:translate(2px,2px); box-shadow:2px 2px 0 rgba(90,51,80,0.2); }
+  .pixel-btn.secondary{ background:var(--lavender); }
+  .pixel-btn.gold{ background:var(--gold); color:var(--plum); }
+  .pixel-btn:disabled{ background:#e3c9d6; color:#fff; cursor:not-allowed; box-shadow:none; transform:none; }
+  .btn-row{ display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin-top:20px; }
+
+  /* ---------- card frame ---------- */
+  .frame-card{
+    background:var(--cream);
+    border:4px solid var(--plum);
+    border-radius:6px;
+    box-shadow: var(--shadow);
+    padding:16px;
+    position:relative;
+  }
+  .corner-star{ position:absolute; width:22px; height:22px; }
+  .corner-star.tl{ top:-11px; left:-11px; }
+  .corner-star.tr{ top:-11px; right:-11px; }
+  .corner-star.bl{ bottom:-11px; left:-11px; }
+  .corner-star.br{ bottom:-11px; right:-11px; }
+
+  /* ---------- intro screen ---------- */
+  .flower-row{ display:flex; gap:10px; margin:6px 0 22px; }
+  .intro-card{ width:100%; max-width:420px; text-align:center; padding:26px 20px 30px; }
+  .intro-card .sub{ font-size:12.5px; color:var(--plum-soft); margin:14px 0 4px; line-height:1.6; }
+  .step-list{ text-align:left; margin:16px auto 0; max-width:320px; font-size:13.5px; font-weight:600; color:var(--plum); }
+  .step-list li{ margin-bottom:8px; }
+
+  /* ---------- capture screen ---------- */
+  .viewfinder-wrap{ width:100%; max-width:420px; }
+  .lookhere-pill{
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    background:var(--cream);
+    border:3px solid var(--plum);
+    border-radius:30px;
+    padding:9px 16px;
+    margin:0 auto 14px;
+    width:fit-content;
+    font-family:'Press Start 2P', monospace;
+    font-size:9px;
+    letter-spacing:1px;
+    color:var(--plum);
+    box-shadow: var(--shadow);
+  }
+  .lookhere-pill .dot-track{
+    width:26px; height:14px; background:var(--pink-bg-2); border:2px solid var(--plum); border-radius:10px; position:relative;
+  }
+  .lookhere-pill .dot{
+    width:10px; height:10px; border-radius:50%; background:var(--pink-deeper);
+    position:absolute; top:1px; left:2px;
+    animation: dotSlide 2.4s ease-in-out infinite;
+  }
+  @keyframes dotSlide{
+    0%,100%{ left:2px; } 50%{ left:12px; }
+  }
+  .viewfinder{
+    width:100%;
+    aspect-ratio:4/3;
+    background:#2b1a26;
+    border-radius:4px;
+    overflow:hidden;
+    position:relative;
+    border:4px solid var(--plum);
+  }
+  .viewfinder video, .viewfinder img{
+    width:100%; height:100%; object-fit:cover; display:block;
+    transform:scaleX(-1);
+  }
+  /* ---- curtain reveal ---- */
+  .curtain-wrap{
+    position:absolute; inset:0; z-index:6; display:flex; pointer-events:none;
+  }
+  .curtain-panel{
+    width:50%; height:100%; position:relative;
+    background: repeating-linear-gradient(90deg, var(--pink-deep) 0 8px, var(--pink-deeper) 8px 16px);
+    transition: transform 1.1s cubic-bezier(.77,0,.18,1);
+    box-shadow: inset 0 0 0 3px rgba(90,51,80,0.5);
+  }
+  .curtain-panel::before{ /* top rod/trim */
+    content:''; position:absolute; top:0; left:0; right:0; height:10px;
+    background: repeating-linear-gradient(90deg, var(--gold) 0 6px, var(--plum) 6px 12px);
+  }
+  .curtain-panel::after{ /* pixel fringe bottom */
+    content:''; position:absolute; bottom:0; left:0; right:0; height:10px;
+    background: repeating-linear-gradient(90deg, var(--plum) 0 5px, transparent 5px 10px);
+  }
+  .curtain-left{ left:0; transform:translateX(0); }
+  .curtain-right{ right:0; transform:translateX(0); }
+  .curtain-wrap.open .curtain-left{ transform:translateX(-102%); }
+  .curtain-wrap.open .curtain-right{ transform:translateX(102%); }
+
+  .countdown-overlay{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Press Start 2P', monospace;
+    font-size:52px;
+    color:var(--white);
+    text-shadow:4px 4px 0 var(--pink-deeper);
+    background:rgba(0,0,0,0.15);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .15s ease;
+    z-index:4;
+  }
+  .countdown-overlay.show{ opacity:1; }
+  .flash{
+    position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:5;
+  }
+  .flash.go{ animation:flashpop .3s ease; }
+  @keyframes flashpop{ 0%{opacity:0.95;} 100%{opacity:0;} }
+  .shot-counter{
+    font-family:'Press Start 2P', monospace;
+    font-size:11px;
+    color:var(--pink-deeper);
+    text-align:center;
+    margin-top:14px;
+  }
+  .pose-boxes{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; justify-content:center; }
+  .pose-box{
+    width:54px; height:42px;
+    border:3px solid var(--plum);
+    border-radius:4px;
+    position:relative;
+    overflow:hidden;
+    background: repeating-linear-gradient(45deg, #f4d9e6, #f4d9e6 4px, #fbeef4 4px, #fbeef4 8px);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .pose-box img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .pose-box .num{
+    position:relative; z-index:2;
+    font-family:'Press Start 2P', monospace;
+    font-size:10px; color:var(--plum-soft);
+  }
+  .pose-box.filled{ border-color:var(--gold); background:none; }
+  .pose-box.filled .num{
+    position:absolute; bottom:2px; right:3px;
+    background:rgba(255,255,255,0.85); padding:1px 3px; border-radius:2px;
+    font-size:8px; color:var(--plum);
+  }
+
+  /* ---------- pixel step icons ---------- */
+  .step-list li{ display:flex; align-items:center; gap:8px; }
+  .step-icon{ display:inline-flex; flex-shrink:0; }
+
+  /* upload fallback grid */
+  .upload-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:100%; max-width:420px; }
+  .upload-slot{
+    aspect-ratio:4/3;
+    border:3px dashed var(--pink-deep);
+    border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px;
+    color:var(--pink-deep);
+    background:var(--white);
+    cursor:pointer;
+    overflow:hidden;
+    position:relative;
+  }
+  .upload-slot img{ width:100%; height:100%; object-fit:cover; }
+  .upload-slot input{ display:none; }
+  .note-box{
+    font-size:12px; color:var(--plum-soft); text-align:center; max-width:420px; margin-top:10px; line-height:1.6;
+  }
+
+  /* ---------- select screen ---------- */
+  .select-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; width:100%; max-width:460px; }
+  .select-tile{
+    position:relative;
+    border:4px solid var(--plum);
+    border-radius:6px;
+    overflow:hidden;
+    cursor:pointer;
+    aspect-ratio:4/3;
+    background:#eee;
+    transition:transform .12s ease;
+  }
+  .select-tile img{ width:100%; height:100%; object-fit:cover; }
+  .select-tile:hover{ transform:translateY(-3px); }
+  .select-tile .badge{
+    position:absolute; top:6px; right:6px;
+    width:24px; height:24px;
+    background:var(--white);
+    border:2px solid var(--plum);
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Press Start 2P', monospace;
+    font-size:10px;
+    color:var(--pink-deeper);
+  }
+  .select-tile.chosen{ outline:4px solid var(--gold); }
+  .select-tile.chosen .badge{ background:var(--gold); color:var(--plum); }
+  .select-tile.dim{ opacity:0.4; }
+  .counter-pill{
+    font-family:'Press Start 2P', monospace;
+    font-size:11px;
+    background:var(--white);
+    border:3px solid var(--plum);
+    border-radius:20px;
+    padding:8px 16px;
+    margin:16px 0 4px;
+    color:var(--pink-deeper);
+  }
+
+  /* ---------- result screen ---------- */
+  #stripCanvasWrap{ background:var(--white); padding:10px; border:4px solid var(--plum); border-radius:6px; box-shadow:var(--shadow); }
+  #stripCanvas{ display:block; max-width:260px; width:60vw; height:auto; }
+
+  .back-btn{
+    align-self:flex-start;
+    margin-bottom:14px;
+    background:var(--white);
+    border:3px solid var(--plum);
+    color:var(--plum);
+    font-family:'Press Start 2P', monospace;
+    font-size:12px;
+    padding:10px 14px;
+    border-radius:6px;
+    cursor:pointer;
+    box-shadow:4px 4px 0 rgba(90,51,80,0.18);
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    transition:transform .12s ease;
+  }
+  .back-btn:hover{ transform:translate(-2px,-2px); }
+  .back-btn:active{ transform:translate(1px,1px); }
+
+  @media print{
+    body *{ visibility:hidden; }
+    #stripCanvasWrap, #stripCanvasWrap *{ visibility:visible; }
+    #stripCanvasWrap{ position:fixed; top:0; left:0; border:0; box-shadow:none; padding:0; }
+    #stripCanvas{ width:2in; height:auto; max-width:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="sparkle-layer"></div>
+
+<div class="app">
+
+  <header class="title-block">
+    <h1 class="pixel-font">✧ photobooth ✧</h1>
+    <p>whimsical snapshots, made just for you</p>
+  </header>
+
+  <!-- INTRO SCREEN -->
+  <section class="screen active" id="screen-intro">
+    <div class="frame-card intro-card">
+      <svg class="corner-star tl" viewBox="0 0 9 9"></svg>
+      <svg class="corner-star tr" viewBox="0 0 9 9"></svg>
+      <svg class="corner-star bl" viewBox="0 0 9 9"></svg>
+      <svg class="corner-star br" viewBox="0 0 9 9"></svg>
+      <div class="flower-row" id="flowerRow" style="justify-content:center;"></div>
+      <p class="sub">strike a pose 6 times, then pick your favourite 4 for a keepsake strip you can download or print.</p>
+      <ul class="step-list">
+        <li><span class="step-icon" data-icon="camera"></span> take 6 photos</li>
+        <li><span class="step-icon" data-icon="heart"></span> choose your best 4</li>
+        <li><span class="step-icon" data-icon="flower"></span> get a cute printable strip</li>
+      </ul>
+      <div class="btn-row">
+        <button class="pixel-btn" id="btnStart">start session</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CAPTURE SCREEN -->
+  <section class="screen" id="screen-capture">
+    <button class="back-btn" id="btnBackFromCapture">← back</button>
+    <div class="viewfinder-wrap">
+      <div class="lookhere-pill">
+        <span>look here</span>
+        <span class="dot-track"><span class="dot"></span></span>
+        <span>smile</span>
+      </div>
+      <div class="viewfinder" id="viewfinder">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="curtain-wrap" id="curtainWrap">
+          <div class="curtain-panel curtain-left"></div>
+          <div class="curtain-panel curtain-right"></div>
+        </div>
+        <div class="flash" id="flashEl"></div>
+        <div class="countdown-overlay pixel-font" id="countdownEl">3</div>
+      </div>
+      <p class="sub" style="text-align:center; font-size:12px; margin:12px 0 0;">six poses, one strip</p>
+      <div class="shot-counter" id="shotCounter">shot 0 / 6</div>
+      <div class="pose-boxes" id="filmstrip"></div>
+      <div class="btn-row" id="cameraControls">
+        <button class="pixel-btn gold" id="btnBeginCapture">begin countdown</button>
+      </div>
+    </div>
+
+    <!-- fallback upload UI, shown only if camera unavailable -->
+    <div class="upload-grid" id="uploadGrid" style="display:none; margin-top:6px;"></div>
+    <p class="note-box" id="cameraNote"></p>
+  </section>
+
+  <!-- SELECT SCREEN -->
+  <section class="screen" id="screen-select">
+    <button class="back-btn" id="btnBackFromSelect">← back</button>
+    <p class="sub" style="text-align:center; max-width:420px; font-size:13px; color:var(--plum-soft); font-weight:600;">tap 4 photos to keep for your strip <span class="step-icon" data-icon="heart" style="vertical-align:middle;"></span></p>
+    <div class="counter-pill" id="counterPill">0 / 4 selected</div>
+    <div class="select-grid" id="selectGrid"></div>
+    <div class="btn-row">
+      <button class="pixel-btn secondary" id="btnRetake">retake all</button>
+      <button class="pixel-btn" id="btnMakeStrip" disabled>make my strip ✧</button>
+    </div>
+  </section>
+
+  <!-- RESULT SCREEN -->
+  <section class="screen" id="screen-result">
+    <button class="back-btn" id="btnBackFromResult">← back</button>
+    <div id="stripCanvasWrap">
+      <canvas id="stripCanvas"></canvas>
+    </div>
+    <div class="btn-row">
+      <button class="pixel-btn gold" id="btnDownload">download strip</button>
+      <button class="pixel-btn secondary" id="btnPrint">print strip</button>
+    </div>
+    <div class="btn-row">
+      <button class="pixel-btn" id="btnNewSession">new session</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* =====================================================
+   PIXEL ART HELPERS
+===================================================== */
+// 4-point sparkle star grid (9x9), 'y' gold, 'k' outline
+const STAR_GRID = [
+  "....k....",
+  "....y....",
+  "...yyy...",
+  "..yyyyy..",
+  "kyyyyyyyk",
+  "..yyyyy..",
+  "...yyy...",
+  "....y....",
+  "....k...."
+].map(r=>r.slice(0,9));
+const STAR_COLORS = { y:'#ffd766', k:'#f2569e' };
+
+function svgFromGrid(grid, colors, size){
+  const n = grid.length;
+  let rects = '';
+  for(let r=0;r<n;r++){
+    for(let c=0;c<grid[r].length;c++){
+      const ch = grid[r][c];
+      if(ch === '.' ) continue;
+      const color = colors[ch] || '#000';
+      rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="${color}"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 ${grid[0].length} ${n}" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" style="image-rendering:pixelated;">${rects}</svg>`;
+}
+
+// fill in the 4 corner star svgs on intro card
+document.querySelectorAll('.corner-star').forEach(el=>{
+  el.outerHTML = svgFromGridWrapped(STAR_GRID, STAR_COLORS, 22, el.className);
+});
+function svgFromGridWrapped(grid, colors, size, cls){
+  const n = grid.length;
+  let rects = '';
+  for(let r=0;r<n;r++){
+    for(let c=0;c<grid[r].length;c++){
+      const ch = grid[r][c];
+      if(ch === '.') continue;
+      rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="${colors[ch]||'#000'}"/>`;
+    }
+  }
+  return `<svg class="${cls}" viewBox="0 0 ${grid[0].length} ${n}" width="${size}" height="${size}" style="image-rendering:pixelated;">${rects}</svg>`;
+}
+
+// pixel camera icon (7x9), 'k' outline, 'b' body, 'w' lens ring
+const CAMERA_GRID = [
+  "..kkk....",
+  ".kbbbbbk.",
+  "kbbbbbbbk",
+  "kbbwwwbbk",
+  "kbbwkwbbk",
+  "kbbwwwbbk",
+  ".kkkkkkk."
+];
+const CAMERA_COLORS = { k:'#5a3350', b:'#ff86b8', w:'#ffffff' };
+
+// pixel heart icon (8x9), 'k' outline, 'p' fill
+const HEART_GRID = [
+  ".kk...kk.",
+  "kpppkpppk",
+  "kpppppppk",
+  "kpppppppk",
+  ".kpppppk.",
+  "..kpppk..",
+  "...kpk...",
+  "....k...."
+];
+const HEART_COLORS = { k:'#5a3350', p:'#ff86b8' };
+
+function renderStepIcons(){
+  document.querySelectorAll('.step-icon').forEach(el=>{
+    const kind = el.dataset.icon;
+    if(kind === 'camera') el.innerHTML = svgFromGrid(CAMERA_GRID, CAMERA_COLORS, 20);
+    else if(kind === 'heart') el.innerHTML = svgFromGrid(HEART_GRID, HEART_COLORS, 18);
+    else if(kind === 'flower') el.innerHTML = flowerSVG(20);
+  });
+}
+renderStepIcons();
+
+// kawaii lily flower (simple 5-petal vector, soft pink)
+function flowerSVG(size){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 40 40">
+    <g>
+      ${[0,72,144,216,288].map(a=>`
+        <ellipse cx="20" cy="9" rx="6.5" ry="9" fill="#ffc1da" stroke="#5a3350" stroke-width="1.4"
+          transform="rotate(${a} 20 20)"/>
+      `).join('')}
+      <circle cx="20" cy="20" r="5.5" fill="#ffd766" stroke="#5a3350" stroke-width="1.4"/>
+    </g>
+  </svg>`;
+}
+
+// scatter sparkle stars across background
+const sparkleLayer = document.getElementById('sparkle-layer');
+for(let i=0;i<26;i++){
+  const s = document.createElement('div');
+  s.className = 'twinkle';
+  s.style.left = Math.random()*100 + 'vw';
+  s.style.top = Math.random()*100 + 'vh';
+  s.style.animationDelay = (Math.random()*2.6) + 's';
+  const size = 8 + Math.random()*14;
+  s.innerHTML = svgFromGrid(STAR_GRID, STAR_COLORS, size);
+  sparkleLayer.appendChild(s);
+}
+
+// flower row on intro
+const flowerRow = document.getElementById('flowerRow');
+for(let i=0;i<3;i++){
+  const d = document.createElement('div');
+  d.innerHTML = flowerSVG(46);
+  flowerRow.appendChild(d);
+}
+
+/* =====================================================
+   APP STATE / SCREEN NAV
+===================================================== */
+const screens = {
+  intro: document.getElementById('screen-intro'),
+  capture: document.getElementById('screen-capture'),
+  select: document.getElementById('screen-select'),
+  result: document.getElementById('screen-result'),
+};
+function showScreen(name){
+  Object.values(screens).forEach(s=>s.classList.remove('active'));
+  screens[name].classList.add('active');
+}
+
+let photos = [];        // dataURLs of all 6 captured/uploaded shots
+let selected = [];       // dataURLs chosen (max 4)
+let stream = null;
+let usingCamera = false;
+
+const video = document.getElementById('video');
+const countdownEl = document.getElementById('countdownEl');
+const flashEl = document.getElementById('flashEl');
+const shotCounter = document.getElementById('shotCounter');
+const filmstrip = document.getElementById('filmstrip');
+const cameraControls = document.getElementById('cameraControls');
+const uploadGrid = document.getElementById('uploadGrid');
+const cameraNote = document.getElementById('cameraNote');
+
+document.getElementById('btnStart').addEventListener('click', startCaptureFlow);
+document.getElementById('btnRetake').addEventListener('click', resetForRetake);
+document.getElementById('btnNewSession').addEventListener('click', ()=>{
+  photos = []; selected = [];
+  showScreen('intro');
+});
+
+document.getElementById('btnBackFromCapture').addEventListener('click', ()=>{
+  stopCamera();
+  photos = [];
+  showScreen('intro');
+});
+document.getElementById('btnBackFromSelect').addEventListener('click', ()=>{
+  // go back to capture screen, keep existing 6 shots so they can just continue again
+  showScreen('capture');
+  renderFilmstrip();
+  playCurtainOpen();
+  if(usingCamera){
+    tryStartCamera();
+  } else {
+    buildUploadGrid();
+    // re-fill any already-taken shots into the slots
+    photos.forEach((src,i)=>{
+      if(src && uploadGrid.children[i]) uploadGrid.children[i].innerHTML = `<img src="${src}">`;
+    });
+  }
+});
+document.getElementById('btnBackFromResult').addEventListener('click', ()=>{
+  goToSelect(true);
+});
+
+function renderFilmstrip(){
+  filmstrip.innerHTML = '';
+  for(let i=0;i<6;i++){
+    const box = document.createElement('div');
+    box.className = 'pose-box';
+    if(photos[i]){
+      box.classList.add('filled');
+      box.innerHTML = `<img src="${photos[i]}"><span class="num">${i+1}</span>`;
+    } else {
+      box.innerHTML = `<span class="num">${i+1}</span>`;
+    }
+    filmstrip.appendChild(box);
+  }
+  const filledCount = photos.filter(Boolean).length;
+  shotCounter.textContent = `shot ${filledCount} / 6`;
+}
+
+const curtainWrap = document.getElementById('curtainWrap');
+function playCurtainOpen(){
+  curtainWrap.classList.remove('open');
+  void curtainWrap.offsetWidth; // force reflow so the reset registers
+  setTimeout(()=> curtainWrap.classList.add('open'), 250);
+}
+
+async function startCaptureFlow(){
+  showScreen('capture');
+  photos = [];
+  renderFilmstrip();
+  playCurtainOpen();
+  await tryStartCamera();
+}
+
+async function tryStartCamera(){
+  cameraControls.style.display = 'flex';
+  uploadGrid.style.display = 'none';
+  document.getElementById('viewfinder').style.display = 'block';
+  cameraNote.textContent = '';
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    video.srcObject = stream;
+    usingCamera = true;
+    document.getElementById('btnBeginCapture').onclick = beginAutoCaptureSequence;
+  }catch(err){
+    usingCamera = false;
+    document.getElementById('viewfinder').style.display = 'none';
+    cameraControls.style.display = 'none';
+    cameraNote.textContent = "couldn't access your camera here (this often happens inside an embedded preview) — add 6 photos below instead, each opens your device camera or photo picker.";
+    buildUploadGrid();
+  }
+}
+
+function buildUploadGrid(){
+  uploadGrid.style.display = 'grid';
+  uploadGrid.innerHTML = '';
+  for(let i=0;i<6;i++){
+    const slot = document.createElement('label');
+    slot.className = 'upload-slot';
+    slot.innerHTML = `<span class="slotPlaceholder">＋</span>
+      <input type="file" accept="image/*" capture="user">`;
+    const input = slot.querySelector('input');
+    input.addEventListener('change', (e)=>{
+      const file = e.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev)=>{
+        photos[i] = ev.target.result;
+        slot.innerHTML = `<img src="${ev.target.result}">`;
+        checkUploadComplete();
+      };
+      reader.readAsDataURL(file);
+    });
+    uploadGrid.appendChild(slot);
+  }
+}
+function checkUploadComplete(){
+  const filled = photos.filter(Boolean).length;
+  shotCounter.textContent = `shot ${filled} / 6`;
+  if(filled === 6){
+    setTimeout(goToSelect, 400);
+  }
+}
+
+async function beginAutoCaptureSequence(){
+  document.getElementById('btnBeginCapture').disabled = true;
+  photos = [];
+  renderFilmstrip();
+  for(let shot=0; shot<6; shot++){
+    await runCountdown(3);
+    capturePhotoFromVideo();
+    renderFilmstrip();
+    await wait(700);
+  }
+  stopCamera();
+  await wait(300);
+  goToSelect();
+}
+
+function runCountdown(n){
+  return new Promise(resolve=>{
+    let count = n;
+    countdownEl.textContent = count;
+    countdownEl.classList.add('show');
+    const iv = setInterval(()=>{
+      count--;
+      if(count > 0){
+        countdownEl.textContent = count;
+      } else {
+        clearInterval(iv);
+        countdownEl.classList.remove('show');
+        flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go');
+        resolve();
+      }
+    }, 700);
+  });
+}
+function wait(ms){ return new Promise(r=>setTimeout(r, ms)); }
+
+function capturePhotoFromVideo(){
+  const canvas = document.createElement('canvas');
+  const w = video.videoWidth || 640, h = video.videoHeight || 480;
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  // mirror to match preview
+  ctx.translate(w,0); ctx.scale(-1,1);
+  ctx.drawImage(video, 0, 0, w, h);
+  photos.push(canvas.toDataURL('image/jpeg', 0.92));
+}
+
+function stopCamera(){
+  if(stream){
+    stream.getTracks().forEach(t=>t.stop());
+    stream = null;
+  }
+}
+
+function resetForRetake(){
+  photos = []; selected = [];
+  showScreen('capture');
+  renderFilmstrip();
+  playCurtainOpen();
+  if(usingCamera){
+    tryStartCamera();
+    document.getElementById('btnBeginCapture').disabled = false;
+  } else {
+    buildUploadGrid();
+  }
+}
+
+/* =====================================================
+   SELECT SCREEN
+===================================================== */
+const selectGrid = document.getElementById('selectGrid');
+const counterPill = document.getElementById('counterPill');
+const btnMakeStrip = document.getElementById('btnMakeStrip');
+
+function goToSelect(keepSelection){
+  if(!keepSelection) selected = [];
+  showScreen('select');
+  selectGrid.innerHTML = '';
+  photos.forEach((src, idx)=>{
+    const tile = document.createElement('div');
+    tile.className = 'select-tile';
+    tile.innerHTML = `<img src="${src}"><div class="badge"></div>`;
+    tile.addEventListener('click', ()=>toggleSelect(idx, tile));
+    selectGrid.appendChild(tile);
+  });
+  refreshSelectUI();
+}
+
+function toggleSelect(idx, tile){
+  const pos = selected.indexOf(idx);
+  if(pos > -1){
+    selected.splice(pos,1);
+  } else {
+    if(selected.length >= 4) return;
+    selected.push(idx);
+  }
+  refreshSelectUI();
+}
+
+function refreshSelectUI(){
+  const tiles = selectGrid.children;
+  for(let i=0;i<tiles.length;i++){
+    const tile = tiles[i];
+    const badge = tile.querySelector('.badge');
+    const pos = selected.indexOf(i);
+    if(pos > -1){
+      tile.classList.add('chosen');
+      tile.classList.remove('dim');
+      badge.textContent = pos+1;
+    } else {
+      tile.classList.remove('chosen');
+      badge.textContent = '';
+      tile.classList.toggle('dim', selected.length >= 4);
+    }
+  }
+  updateCounter();
+}
+
+function updateCounter(){
+  counterPill.textContent = `${selected.length} / 4 selected`;
+  btnMakeStrip.disabled = selected.length !== 4;
+}
+
+btnMakeStrip.addEventListener('click', buildFinalStrip);
+
+/* =====================================================
+   RESULT: compose final strip on canvas
+===================================================== */
+function loadImage(src){
+  return new Promise(resolve=>{
+    const img = new Image();
+    img.onload = ()=>resolve(img);
+    img.src = src;
+  });
+}
+
+async function buildFinalStrip(){
+  showScreen('result');
+  const chosenSrcs = selected.map(i=>photos[i]);
+  const imgs = await Promise.all(chosenSrcs.map(loadImage));
+
+  const photoW = 480, photoH = 360, pad = 22, gap = 16;
+  const headerH = 70, footerH = 60;
+  const canvas = document.getElementById('stripCanvas');
+  const totalH = headerH + imgs.length*photoH + (imgs.length-1)*gap + footerH + pad*2;
+  const totalW = photoW + pad*2;
+  canvas.width = totalW;
+  canvas.height = totalH;
+  const ctx = canvas.getContext('2d');
+
+  // background
+  ctx.fillStyle = '#fff8f2';
+  ctx.fillRect(0,0,totalW,totalH);
+  // border
+  ctx.strokeStyle = '#5a3350';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5,5,totalW-10,totalH-10);
+
+  // header title
+  ctx.fillStyle = '#f2569e';
+  ctx.font = "26px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('✧ pixel booth ✧', totalW/2, pad + 34);
+
+  // photos
+  let y = headerH + pad;
+  imgs.forEach(img=>{
+    // cover-fit draw
+    const srcRatio = img.width/img.height, dstRatio = photoW/photoH;
+    let sx,sy,sw,sh;
+    if(srcRatio > dstRatio){
+      sh = img.height; sw = sh*dstRatio; sx = (img.width-sw)/2; sy = 0;
+    } else {
+      sw = img.width; sh = sw/dstRatio; sx = 0; sy = (img.height-sh)/2;
+    }
+    ctx.save();
+    ctx.strokeStyle = '#5a3350';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(pad-2, y-2, photoW+4, photoH+4);
+    ctx.drawImage(img, sx, sy, sw, sh, pad, y, photoW, photoH);
+    ctx.restore();
+    y += photoH + gap;
+  });
+
+  // footer sparkle stars + date
+  drawPixelStar(ctx, pad+6, totalH-footerH+8, 10);
+  drawPixelStar(ctx, totalW-pad-26, totalH-footerH+8, 10);
+  ctx.fillStyle = '#8a5f7c';
+  ctx.font = "12px 'Press Start 2P', monospace";
+  ctx.fillText(new Date().toLocaleDateString(), totalW/2, totalH-footerH+30);
+  ctx.font = "10px 'Press Start 2P', monospace";
+  ctx.fillStyle = '#c9a9bd';
+  ctx.fillText('made with love', totalW/2, totalH-footerH+50);
+}
+
+function drawPixelStar(ctx, x, y, scale){
+  const colors = STAR_COLORS;
+  for(let r=0;r<STAR_GRID.length;r++){
+    for(let c=0;c<STAR_GRID[r].length;c++){
+      const ch = STAR_GRID[r][c];
+      if(ch==='.') continue;
+      ctx.fillStyle = colors[ch];
+      ctx.fillRect(x + c*(scale/9), y + r*(scale/9), scale/9+0.6, scale/9+0.6);
+    }
+  }
+}
+
+document.getElementById('btnDownload').addEventListener('click', ()=>{
+  try{
+    const canvas = document.getElementById('stripCanvas');
+    if(!canvas.width || !canvas.height){
+      alert("the strip hasn't finished rendering yet — wait a second and try again.");
+      return;
+    }
+    const dataUrl = canvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.download = 'kawaii-photostrip.png';
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }catch(err){
+    console.error('download failed:', err);
+    alert("download didn't work here — this can happen inside an in-editor preview (like VS Code's Simple Browser). Try opening the page in a real browser tab (Chrome/Safari/Firefox) via its normal URL, then download again.");
+  }
+});
+document.getElementById('btnPrint').addEventListener('click', ()=>{
+  try{
+    window.print();
+  }catch(err){
+    console.error('print failed:', err);
+    alert("print didn't open here — this can happen inside an in-editor preview. Try opening the page in a real browser tab instead.");
+  }
+});
+</script>
+</body>
+</html>
